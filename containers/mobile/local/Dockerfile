@@ -1,12 +1,9 @@
-FROM debian:bookworm-slim
+FROM chat-on-hono-flutter:local
 
-ENV LANG=C.UTF-8 \
-    TZ=Asia/Tokyo \
-    FLUTTER_ROOT=/opt/flutter \
-    ANDROID_HOME=/opt/android-sdk \
+ENV ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
-    PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
+    PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
 
-COPY containers/flutter/install.sh /tmp/install-flutter.sh
-RUN bash /tmp/install-flutter.sh \
-    && rm /tmp/install-flutter.sh
+COPY containers/flutter/install-android-sdk.sh /tmp/install-android-sdk.sh
+RUN bash /tmp/install-android-sdk.sh \
+    && rm /tmp/install-android-sdk.sh

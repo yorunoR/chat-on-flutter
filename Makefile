@@ -20,4 +20,5 @@ down:
 	docker compose down
 
 build:
+	docker build -t chat-on-hono-flutter:local -f containers/flutter/local/Dockerfile .
 	docker compose build
