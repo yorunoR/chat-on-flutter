@@ -17,6 +17,7 @@
 ## 作業環境
 
 - AI エージェントは `ai` コンテナ内で動く。
+- `ai` と `mobile` コンテナには Flutter SDK と Android SDK が入っている (エミュレータなし)。
 - Linux 環境では iOS のビルド・実行はできない。Android エミュレータも使わない (詳細は `docs/02_開発環境.md`)。
 - `api/` の変更後は `api/` で `pnpm lint` と `pnpm type` を通す。規約は `api/docs/` に従う。
 

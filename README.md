@@ -3,11 +3,11 @@
 Hono + Drizzle ORM + PostgreSQL で構成したチャットサービスの API サーバーです。フロントエンドは Flutter (Android / iOS / PWA) に置き換える予定です。
 
 - `api/`: API サーバー。詳細は [api/README.md](./api/README.md) と [api/docs/](./api/docs/README.md) を参照してください。
-- `mobile/`: Flutter アプリ (作成予定)。
+- `mobile/`: Flutter アプリ (Android / iOS / PWA) (作成予定)。
 - `docs/`: このリポジトリのドキュメント。
 - `containers/`, `compose.yaml`, `Makefile`, `db/init/`: Docker Compose による開発環境。
 
-開発環境は `api` (API サーバー)、`db` (PostgreSQL)、`ai` (AI エージェント作業用) のコンテナで構成されます。AI エージェントは `ai` コンテナ内で動き、専用の DB (`api_ai`) にのみ接続します。
+開発環境は `api` (API サーバー)、`db` (PostgreSQL)、`ai` (AI エージェント作業用)、`mobile` (Flutter 開発環境) のコンテナで構成されます。AI エージェントは `ai` コンテナ内で動き、専用の DB (`api_ai`) にのみ接続します。開発環境の詳細は [docs/02_開発環境.md](./docs/02_開発環境.md) を参照してください。
 
 ## 起動方法
 
@@ -18,6 +18,7 @@ Hono + Drizzle ORM + PostgreSQL で構成したチャットサービスの API �
 ```sh
 cp .env.api.local.sample .env.api.local
 cp .env.ai.local.sample .env.ai.local
+cp .env.mobile.local.sample .env.mobile.local
 ```
 
 - `.env.api.local` の `ADMIN_SECRET` に 32 文字以上のランダムな値 (例: `openssl rand -base64 48`) を設定します。
@@ -32,6 +33,8 @@ make up
 ```
 
 `api` コンテナで `pnpm install` と `pnpm dev` が実行され、http://localhost:3000 で API サーバーが起動します。続けて [api/README.md](./api/README.md) の手順でマイグレーションの適用と管理者ユーザーの作成を行います。
+
+`mobile` コンテナは Flutter SDK と Android SDK を含みます。`docker compose exec mobile bash` でシェルに入り、コンテナ内で `flutter analyze` / `flutter test` を実行できます。
 
 ### 3. AI エージェントを使う
 
