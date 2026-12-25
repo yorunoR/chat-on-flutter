@@ -39,6 +39,26 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: containers/api/local/Dockerfile
+    working_dir: /api
+    volumes:
+      - ./api:/api
+    env_file: .env.api.local
+    command: /bin/bash -c "
+      pnpm install;
+      pnpm dev"
+    ports:
+      - "3000:3000"
+    tty: true
+    stdin_open: true
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres:
 
