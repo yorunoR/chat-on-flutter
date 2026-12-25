@@ -1,0 +1,12 @@
+.env
+.env.*.local
+
+/.local/
+/.npm/
+/.cache/
+/.config/
+/.docker/
+/.pi/agent/
+/.hermes/
+
+.bash_history
