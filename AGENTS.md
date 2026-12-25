@@ -2,7 +2,7 @@
 
 ## リポジトリ
 
-- `api/`: Hono + Drizzle ORM + PostgreSQL の API サーバー (移植予定)。
+- `api/`: Hono + Drizzle ORM + PostgreSQL の API サーバー。詳細は `api/docs/README.md` から読む。
 - `mobile/`: Flutter アプリ (Android / iOS / PWA) (作成予定)。
 - `docs/`: このリポジトリのドキュメント。
 - `chat-on-hono/`: 参考用のディレクトリ。読み込み専用で編集しない。完成後に削除予定。
@@ -18,7 +18,7 @@
 
 - AI エージェントは `ai` コンテナ内で動く。
 - Linux 環境では iOS のビルド・実行はできない。Android エミュレータも使わない (詳細は `docs/02_開発環境.md`)。
-- API を移植した後は `api/docs/` の規約に従う。
+- `api/` の変更後は `api/` で `pnpm lint` と `pnpm type` を通す。規約は `api/docs/` に従う。
 
 ## ルール
 
