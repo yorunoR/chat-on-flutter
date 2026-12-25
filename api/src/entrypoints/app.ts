@@ -1,8 +1,10 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { admin } from "#admin/index.js";
+import { env } from "#env.js";
 import { chatSessionRoute } from "./routes/chat_session/index.js";
 import { healthRoute } from "./routes/health/index.js";
 import { normalChatRoute } from "./routes/normal_chat/index.js";
@@ -17,6 +19,18 @@ app.onError((err, c) => {
   console.error(err);
   return c.json({ error: "Internal Server Error" }, 500);
 });
+
+// PWA (ブラウザ) から API を呼べるよう、許可したオリジンにだけ CORS ヘッダーを返す。
+// WebSocket はブラウザの CORS 制約を受けないため対象外
+app.use(
+  "/api/*",
+  cors({
+    origin: env.CORS_ORIGINS,
+    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Authorization", "Content-Type"],
+    maxAge: 600,
+  }),
+);
 
 // drizzle-admin はリクエストボディのサイズを制限しないため前段で制限する
 app.use("/admin/*", bodyLimit({ maxSize: 1024 * 1024 }));
