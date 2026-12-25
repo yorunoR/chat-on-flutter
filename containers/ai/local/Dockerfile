@@ -39,3 +39,13 @@ ARG PI_CODING_AGENT_VERSION=latest
 RUN npm install -g "opencode-ai@${OPENCODE_VERSION}" \
     && npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_CODING_AGENT_VERSION}" \
     && rm -rf /root/.npm
+
+# AI エージェントが flutter analyze / flutter test を実行できるよう、mobile コンテナと同じ環境を入れる
+ENV FLUTTER_ROOT=/opt/flutter \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    PATH=/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
+
+COPY containers/flutter/install.sh /tmp/install-flutter.sh
+RUN bash /tmp/install-flutter.sh \
+    && rm /tmp/install-flutter.sh

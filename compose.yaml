@@ -59,6 +59,20 @@ services:
       db:
         condition: service_healthy
 
+  mobile:
+    <<: *app
+    build:
+      context: .
+      dockerfile: containers/mobile/local/Dockerfile
+    working_dir: /mobile
+    volumes:
+      - ./mobile:/mobile
+    env_file: .env.mobile.local
+    command: /bin/bash -c "
+      sleep infinity"
+    tty: true
+    stdin_open: true
+
 volumes:
   postgres:
 
