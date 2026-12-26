@@ -2,6 +2,9 @@
 .env.*.local
 
 /.local/
+/.dart-tool/
+/.dartServer/
+/.pub-cache/
 /.npm/
 /.cache/
 /.config/
