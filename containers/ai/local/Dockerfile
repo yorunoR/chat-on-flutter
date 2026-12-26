@@ -1,25 +1,5 @@
-FROM node:26.15-bookworm
+FROM chat-on-hono-flutter:local
 
-ENV LANG=C.UTF-8 TZ=Asia/Tokyo
-
-RUN apt-get update -qq \
-    && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    fd-find \
-    iproute2 \
-    jq \
-    lsof \
-    procps \
-    python3 \
-    ripgrep \
-    shellcheck \
-    tree \
-    vim \
-    && ln -s /usr/bin/fdfind /usr/local/bin/fd \
-    && npm install -g pnpm \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
 ARG YQ_VERSION=4.54.3
 
 RUN arch="$(dpkg --print-architecture)" \
@@ -31,6 +11,8 @@ RUN arch="$(dpkg --print-architecture)" \
   && curl -fsSL -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${arch}" \
   && echo "${yq_sha256}  /usr/local/bin/yq" | sha256sum -c - \
   && chmod +x /usr/local/bin/yq
+
+RUN npm install -g pnpm
 
 ARG OPENCODE_VERSION=latest
 ARG PI_CODING_AGENT_VERSION=latest
