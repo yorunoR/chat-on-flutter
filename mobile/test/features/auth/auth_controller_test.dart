@@ -1,26 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/features/auth/auth_controller.dart';
-import 'package:mobile/features/auth/auth_storage.dart';
 
-class FakeAuthStorage implements AuthStorage {
-  FakeAuthStorage({this.userUid});
-
-  String? userUid;
-
-  @override
-  Future<String?> readUserUid() async => userUid;
-
-  @override
-  Future<void> writeUserUid(String uid) async {
-    userUid = uid;
-  }
-
-  @override
-  Future<void> clearUserUid() async {
-    userUid = null;
-  }
-}
+import '../../helpers/fake_auth_storage.dart';
 
 void main() {
   ProviderContainer createContainer(FakeAuthStorage storage) {
@@ -78,5 +60,20 @@ void main() {
     final state = container.read(authControllerProvider).requireValue;
     expect(state.userUid, isNull);
     expect(state.error, 'もう一度ログインしてください');
+  });
+
+  test('login は前回のエラーを消す', () async {
+    final storage = FakeAuthStorage();
+    final container = createContainer(storage);
+    await container.read(authControllerProvider.future);
+    await container
+        .read(authControllerProvider.notifier)
+        .logout(error: 'もう一度ログインしてください');
+
+    await container.read(authControllerProvider.notifier).login('new-uid');
+
+    final state = container.read(authControllerProvider).requireValue;
+    expect(state.userUid, 'new-uid');
+    expect(state.error, isNull);
   });
 }
