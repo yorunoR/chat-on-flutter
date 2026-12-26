@@ -26,7 +26,7 @@
     "session:create": "tsx src/scripts/chat_session/create.ts",
     "session:normal-chat": "tsx src/scripts/chat_session/normal-chat.ts",
     "build:types": "tsc -p tsconfig.rpc.json",
-    "watch:types": "tsc -p tsconfig.rpc.json --watch"
+    "watch:types": "tsc -p tsconfig.rpc.json --watch --preserveWatchOutput"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.3",
