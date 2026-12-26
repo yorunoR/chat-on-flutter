@@ -9,10 +9,9 @@ import '../session/chat_session_info.dart';
 import 'chat_controller.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, required this.session, required this.onLeave});
+  const ChatScreen({super.key, required this.session});
 
   final ChatSessionInfo session;
-  final VoidCallback onLeave;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -130,7 +129,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                       const SizedBox(width: 8),
                       TextButton(
-                        onPressed: widget.onLeave,
+                        onPressed: () => Navigator.of(context).pop(),
                         child: const Text('新しいセッション'),
                       ),
                     ],

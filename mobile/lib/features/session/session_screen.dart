@@ -4,18 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/app_backdrop.dart';
 import '../../core/widgets/app_logo.dart';
 import '../auth/auth_controller.dart';
+import '../chat/chat_screen.dart';
 import 'chat_session_client.dart';
 import 'chat_session_info.dart';
 
 class SessionScreen extends ConsumerStatefulWidget {
-  const SessionScreen({
-    super.key,
-    required this.userUid,
-    required this.onSelected,
-  });
+  const SessionScreen({super.key, required this.userUid});
 
   final String userUid;
-  final ValueChanged<ChatSessionInfo> onSelected;
 
   @override
   ConsumerState<SessionScreen> createState() => _SessionScreenState();
@@ -48,17 +44,26 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             initialMessage: initialMessage,
           );
       if (!mounted) return;
-      widget.onSelected(
-        ChatSessionInfo(uid: uid, initialMessage: initialMessage),
+      setState(() => _creating = false);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatScreen(
+            session: ChatSessionInfo(uid: uid, initialMessage: initialMessage),
+          ),
+        ),
       );
     } on UnauthorizedException catch (e) {
+      if (!mounted) return;
+      setState(() => _creating = false);
       await ref
           .read(authControllerProvider.notifier)
           .logout(error: '${e.message}。もう一度ログインしてください');
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _creating = false);
+      if (!mounted) return;
+      setState(() {
+        _creating = false;
+        _error = e.toString();
+      });
     }
   }
 

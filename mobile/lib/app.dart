@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
-import 'features/chat/chat_screen.dart';
-import 'features/session/chat_session_info.dart';
 import 'features/session/session_screen.dart';
 
 class App extends StatelessWidget {
@@ -29,6 +27,14 @@ class AppHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(authControllerProvider, (previous, next) {
+      final wasLoggedIn = previous?.value?.userUid != null;
+      final isLoggedIn = next.value?.userUid != null;
+      if (wasLoggedIn && !isLoggedIn) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
+
     final auth = ref.watch(authControllerProvider);
     return auth.when(
       loading: () =>
@@ -38,36 +44,8 @@ class AppHome extends ConsumerWidget {
       data: (state) {
         final userUid = state.userUid;
         if (userUid == null) return const LoginScreen();
-        return _UserHome(key: ValueKey(userUid), userUid: userUid);
+        return SessionScreen(key: ValueKey(userUid), userUid: userUid);
       },
-    );
-  }
-}
-
-class _UserHome extends StatefulWidget {
-  const _UserHome({super.key, required this.userUid});
-
-  final String userUid;
-
-  @override
-  State<_UserHome> createState() => _UserHomeState();
-}
-
-class _UserHomeState extends State<_UserHome> {
-  ChatSessionInfo? _session;
-
-  @override
-  Widget build(BuildContext context) {
-    final session = _session;
-    if (session != null) {
-      return ChatScreen(
-        session: session,
-        onLeave: () => setState(() => _session = null),
-      );
-    }
-    return SessionScreen(
-      userUid: widget.userUid,
-      onSelected: (selected) => setState(() => _session = selected),
     );
   }
 }
