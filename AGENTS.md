@@ -20,6 +20,7 @@
 - `ai` コンテナには Flutter SDK、`mobile` コンテナには Flutter SDK と Android SDK が入っている (エミュレータなし)。
 - Linux 環境では iOS のビルド・実行はできない。Android エミュレータも使わない (詳細は `docs/02_開発環境.md`)。
 - `api/` の変更後は `api/` で `pnpm lint` と `pnpm type` を通す。規約は `api/docs/` に従う。
+- `mobile/` の Flutter コマンド (`flutter analyze` / `flutter test` など) は、`ai` コンテナでは `/mobile` で実行する (`mobile` コンテナと同じ絶対パス・pub キャッシュにするため)。
 
 ## ルール
 

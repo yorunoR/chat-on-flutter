@@ -12,6 +12,7 @@ services:
     working_dir: /ai
     volumes:
       - .:/ai
+      - ./mobile:/mobile
       - /dev/null:/ai/.env.ai.local:ro
     env_file: .env.ai.local
     command: /bin/bash -c "

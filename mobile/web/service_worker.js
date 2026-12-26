@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'chat-on-hono-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const INDEX_URL = new URL('index.html', self.registration.scope).toString();
 
 const PRECACHE_URLS = [
