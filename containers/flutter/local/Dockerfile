@@ -6,12 +6,16 @@ RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
       build-essential \
       ca-certificates \
+      clang \
+      cmake \
       curl \
       fd-find \
       git \
       iproute2 \
       jq \
+      libgtk-3-dev \
       lsof \
+      ninja-build \
       procps \
       python3 \
       ripgrep \
