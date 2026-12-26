@@ -34,7 +34,7 @@ make up
 
 `api` コンテナで `pnpm install` と `pnpm dev` が実行され、http://localhost:3000 で API サーバーが起動します。続けて [api/README.md](./api/README.md) の手順でマイグレーションの適用と管理者ユーザーの作成を行います。
 
-`mobile` コンテナは Flutter SDK と Android SDK を含みます。`docker compose exec mobile bash` でシェルに入り、コンテナ内で `flutter analyze` / `flutter test` を実行できます。
+`mobile` コンテナは Flutter SDK を含みます。現在は Android SDK のインストールを無効化しています。`docker compose exec mobile bash` でシェルに入り、コンテナ内で `flutter analyze` / `flutter test` を実行できます。
 
 ### 3. AI エージェントを使う
 
