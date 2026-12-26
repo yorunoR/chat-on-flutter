@@ -2,7 +2,7 @@
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
-.PHONY: up b oc stop down build
+.PHONY: up b oc remo stop down build
 
 up:
 	docker compose up
@@ -12,6 +12,9 @@ b:
 
 oc:
 	docker compose exec ai opencode
+
+remo:
+	docker compose exec mobile pkill -USR2 -f flutter_tools.snapshot
 
 stop:
 	docker compose stop
