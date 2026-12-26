@@ -1,12 +1,12 @@
 {
-    "name": "mobile",
-    "short_name": "mobile",
+    "name": "chat-on-hono",
+    "short_name": "chat-on-hono",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "description": "chat-on-hono のチャットアプリ",
+    "lang": "ja",
     "prefer_related_applications": false,
     "icons": [
         {
