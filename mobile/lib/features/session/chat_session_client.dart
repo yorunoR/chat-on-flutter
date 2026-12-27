@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../../core/network/http_client.dart';
@@ -26,14 +26,14 @@ class ChatSessionException implements Exception {
 
 class ChatSessionClient {
   ChatSessionClient({
-    required this.httpClient,
+    required this.dio,
     required this.apiBaseUrl,
     String Function()? generateUid,
   }) : _generateUid = generateUid ?? (() => const Uuid().v4());
 
   static const label = 'mobile';
 
-  final http.Client httpClient;
+  final Dio dio;
   final Uri apiBaseUrl;
   final String Function() _generateUid;
 
@@ -42,13 +42,16 @@ class ChatSessionClient {
     String? initialMessage,
   }) async {
     final uid = _generateUid();
-    final response = await httpClient.post(
-      apiBaseUrl.resolve('/api/chat_session'),
-      headers: {
-        'Authorization': 'Bearer $userUid',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
+    final response = await dio.post<dynamic>(
+      apiBaseUrl.resolve('/api/chat_session').toString(),
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $userUid',
+          'Content-Type': 'application/json',
+        },
+        validateStatus: (_) => true,
+      ),
+      data: jsonEncode({
         'uid': uid,
         'label': label,
         'initialMessage': initialMessage,
@@ -64,7 +67,7 @@ class ChatSessionClient {
 
 final chatSessionClientProvider = Provider<ChatSessionClient>((ref) {
   return ChatSessionClient(
-    httpClient: ref.watch(httpClientProvider),
+    dio: ref.watch(dioProvider),
     apiBaseUrl: ref.watch(appConfigProvider).apiBaseUrl,
   );
 });
