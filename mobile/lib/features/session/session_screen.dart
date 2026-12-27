@@ -39,10 +39,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     try {
       final uid = await ref
           .read(chatSessionClientProvider)
-          .createSession(
-            userUid: widget.userUid,
-            initialMessage: initialMessage,
-          );
+          .createSession(initialMessage: initialMessage);
       if (!mounted) return;
       setState(() => _creating = false);
       await Navigator.of(context).push(
