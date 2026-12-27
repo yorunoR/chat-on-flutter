@@ -52,7 +52,7 @@ Future<TestEnv> pumpApp(
               requests.add(request);
               return fakeResponse(env.createSessionStatus);
             }),
-          ),
+          )..interceptors.add(AuthInterceptor(() => storage.userUid)),
         ),
         chatSocketConnectorProvider.overrideWithValue((sessionUid) {
           final channel = FakeWebSocketChannel();

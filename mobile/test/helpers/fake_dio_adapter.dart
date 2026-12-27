@@ -56,6 +56,17 @@ ResponseBody fakeResponse(int statusCode, [String body = '']) {
   );
 }
 
-Dio createFakeDio(FakeDioAdapter adapter) {
-  return Dio()..httpClientAdapter = adapter;
+Dio createFakeDio(
+  FakeDioAdapter adapter, {
+  String baseUrl = 'http://localhost:3000',
+}) {
+  return Dio(
+    BaseOptions(
+      baseUrl: baseUrl,
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+    ),
+  )..httpClientAdapter = adapter;
 }
