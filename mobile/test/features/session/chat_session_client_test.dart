@@ -1,33 +1,27 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:mobile/features/session/chat_session_client.dart';
+
+import '../../helpers/fake_dio_adapter.dart';
 
 void main() {
   final baseUrl = Uri.parse('http://localhost:3000');
 
   ChatSessionClient createClient(
-    MockClient mockClient, {
+    FakeDioAdapter adapter, {
     String Function()? generateUid,
   }) {
     return ChatSessionClient(
-      httpClient: mockClient,
+      dio: createFakeDio(adapter),
       apiBaseUrl: baseUrl,
       generateUid: generateUid,
     );
   }
 
   test('セッションを作成して uid を返す', () async {
-    late http.Request request;
-    final client = createClient(
-      MockClient((req) async {
-        request = req;
-        return http.Response('', 204);
-      }),
-      generateUid: () => 'session-uid',
-    );
+    final adapter = FakeDioAdapter((req) async => fakeResponse(204));
+    final client = createClient(adapter, generateUid: () => 'session-uid');
 
     final uid = await client.createSession(
       userUid: 'user-uid',
@@ -35,6 +29,7 @@ void main() {
     );
 
     expect(uid, 'session-uid');
+    final request = adapter.requests.single;
     expect(request.method, 'POST');
     expect(request.url, Uri.parse('http://localhost:3000/api/chat_session'));
     expect(request.headers['Authorization'], 'Bearer user-uid');
@@ -47,24 +42,20 @@ void main() {
   });
 
   test('initialMessage が null なら null を送る', () async {
-    late http.Request request;
-    final client = createClient(
-      MockClient((req) async {
-        request = req;
-        return http.Response('', 204);
-      }),
-      generateUid: () => 'session-uid',
-    );
+    final adapter = FakeDioAdapter((req) async => fakeResponse(204));
+    final client = createClient(adapter, generateUid: () => 'session-uid');
 
     await client.createSession(userUid: 'user-uid');
 
-    expect(jsonDecode(request.body)['initialMessage'], isNull);
+    expect(
+      jsonDecode(adapter.requests.single.body)['initialMessage'],
+      isNull,
+    );
   });
 
   test('401 は UnauthorizedException を投げる', () async {
-    final client = createClient(
-      MockClient((req) async => http.Response('', 401)),
-    );
+    final adapter = FakeDioAdapter((req) async => fakeResponse(401));
+    final client = createClient(adapter);
 
     await expectLater(
       client.createSession(userUid: 'bad-uid'),
@@ -73,9 +64,8 @@ void main() {
   });
 
   test('204 以外はステータス付きの例外を投げる', () async {
-    final client = createClient(
-      MockClient((req) async => http.Response('', 500)),
-    );
+    final adapter = FakeDioAdapter((req) async => fakeResponse(500));
+    final client = createClient(adapter);
 
     await expectLater(
       client.createSession(userUid: 'user-uid'),

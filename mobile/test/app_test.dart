@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/app.dart';
 import 'package:mobile/core/network/http_client.dart';
@@ -12,6 +10,7 @@ import 'package:mobile/features/auth/auth_controller.dart';
 import 'package:mobile/features/chat/chat_socket_connector.dart';
 
 import 'helpers/fake_auth_storage.dart';
+import 'helpers/fake_dio_adapter.dart';
 import 'helpers/fake_web_socket_channel.dart';
 
 class TestEnv {
@@ -24,7 +23,7 @@ class TestEnv {
 
   final FakeAuthStorage storage;
   final List<FakeWebSocketChannel> channels;
-  final List<http.Request> requests;
+  final List<RecordedRequest> requests;
   int createSessionStatus;
 }
 
@@ -35,7 +34,7 @@ Future<TestEnv> pumpApp(
 }) async {
   final storage = FakeAuthStorage(userUid: savedUserUid);
   final channels = <FakeWebSocketChannel>[];
-  final requests = <http.Request>[];
+  final requests = <RecordedRequest>[];
   final env = TestEnv(
     storage: storage,
     channels: channels,
@@ -47,11 +46,13 @@ Future<TestEnv> pumpApp(
     ProviderScope(
       overrides: [
         authStorageProvider.overrideWithValue(storage),
-        httpClientProvider.overrideWithValue(
-          MockClient((request) async {
-            requests.add(request);
-            return http.Response('', env.createSessionStatus);
-          }),
+        dioProvider.overrideWithValue(
+          createFakeDio(
+            FakeDioAdapter((request) async {
+              requests.add(request);
+              return fakeResponse(env.createSessionStatus);
+            }),
+          ),
         ),
         chatSocketConnectorProvider.overrideWithValue((sessionUid) {
           final channel = FakeWebSocketChannel();
