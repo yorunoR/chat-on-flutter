@@ -9,6 +9,7 @@ export const env = {
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0),
   PORT: Number(process.env.PORT ?? 3000),
+  AUTH_SESSION_TTL_DAYS: Number(process.env.AUTH_SESSION_TTL_DAYS ?? 30),
   SAVE_PROMPT_TEMPLATE:
     process.env.SAVE_PROMPT_TEMPLATE?.toLowerCase() === "true",
   WS_TIMEOUT_SECONDS: Number(process.env.WS_TIMEOUT_SECONDS ?? 300),

@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { admin } from "#admin/index.js";
 import { env } from "#env.js";
+import { authRoute } from "./routes/auth/index.js";
 import { chatSessionRoute } from "./routes/chat_session/index.js";
 import { healthRoute } from "./routes/health/index.js";
 import { normalChatRoute } from "./routes/normal_chat/index.js";
@@ -40,6 +41,7 @@ app.route("/admin", admin.app);
 // 機能の接頭辞はここで付け、機能内のルートは routes/<機能>/index.ts でまとめる
 const routes = app
   .route("/health", healthRoute)
+  .route("/api/auth", authRoute)
   .route("/api/chat_session", chatSessionRoute)
   .route("/ws/normal_chat", normalChatRoute);
 
