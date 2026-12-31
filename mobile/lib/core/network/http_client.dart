@@ -25,24 +25,22 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
   dio.interceptors.add(
-    AuthInterceptor(
-      () => ref.read(authControllerProvider).value?.userUid,
-    ),
+    AuthInterceptor(() => ref.read(authControllerProvider).value?.token),
   );
   ref.onDispose(dio.close);
   return dio;
 });
 
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._getUserUid);
+  AuthInterceptor(this._getToken);
 
-  final String? Function() _getUserUid;
+  final String? Function() _getToken;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final userUid = _getUserUid();
-    if (userUid != null && !options.headers.containsKey('Authorization')) {
-      options.headers['Authorization'] = 'Bearer $userUid';
+    final token = _getToken();
+    if (token != null && !options.headers.containsKey('Authorization')) {
+      options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
   }

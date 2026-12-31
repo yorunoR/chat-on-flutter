@@ -25,10 +25,8 @@ class ChatSessionException implements Exception {
 }
 
 class ChatSessionClient {
-  ChatSessionClient({
-    required this.dio,
-    String Function()? generateUid,
-  }) : _generateUid = generateUid ?? (() => const Uuid().v4());
+  ChatSessionClient({required this.dio, String Function()? generateUid})
+    : _generateUid = generateUid ?? (() => const Uuid().v4());
 
   static const label = 'mobile';
 
@@ -49,11 +47,9 @@ class ChatSessionClient {
       );
       if (response.statusCode == 204) return uid;
       if (response.statusCode == 401) {
-        throw const UnauthorizedException('ユーザー UID が正しくありません');
+        throw const UnauthorizedException('ログインの有効期限が切れました');
       }
-      throw ChatSessionException(
-        'セッションを作成できませんでした (${response.statusCode})',
-      );
+      throw ChatSessionException('セッションを作成できませんでした (${response.statusCode})');
     } on DioException catch (e) {
       throw ChatSessionException(
         describeDioException(e, fallback: 'セッションを作成できませんでした'),
