@@ -3,4 +3,5 @@ export * from "./admin-users.js";
 export * from "./chat-sessions.js";
 export * from "./messages.js";
 export * from "./prompt-templates.js";
+export * from "./user-sessions.js";
 export * from "./users.js";

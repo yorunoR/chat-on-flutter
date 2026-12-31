@@ -3,6 +3,11 @@
 // 使い方: pnpm session:normal-chat <sessionUid> [メッセージ]
 // 接続先の基点は WS_URL で変更できる (既定: ws://localhost:3000/ws/normal_chat)
 
+import { eq } from "drizzle-orm";
+import { db } from "#db/index.js";
+import { chatSessions } from "#db/schema/index.js";
+import { createUserSession } from "#libs/auth/user-session.js";
+
 const TIMEOUT_MS = 60_000;
 
 const [sessionUid, message = "hello"] = process.argv.slice(2);
@@ -10,6 +15,19 @@ if (!sessionUid) {
   console.error("Usage: pnpm session:normal-chat <sessionUid> [message]");
   process.exit(1);
 }
+
+const [chatSession] = await db
+  .select({ userId: chatSessions.userId })
+  .from(chatSessions)
+  .where(eq(chatSessions.uid, sessionUid))
+  .limit(1);
+if (!chatSession) {
+  console.error(`セッションが見つかりません: ${sessionUid}`);
+  await db.$client.end();
+  process.exit(1);
+}
+const token = await createUserSession(chatSession.userId);
+await db.$client.end();
 
 const baseUrl = process.env.WS_URL ?? "ws://localhost:3000/ws/normal_chat";
 const url = `${baseUrl}/${encodeURIComponent(sessionUid)}`;
@@ -28,7 +46,7 @@ const timer = setTimeout(() => {
 ws.addEventListener("open", () => {
   console.log(`connected: ${url}`);
   console.log(`send: ${message}`);
-  ws.send(message);
+  ws.send(JSON.stringify({ token, message }));
 });
 
 ws.addEventListener("message", (event) => {

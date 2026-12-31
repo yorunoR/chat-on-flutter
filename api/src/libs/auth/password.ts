@@ -8,6 +8,7 @@ const scryptAsync = promisify(scrypt) as (
 ) => Promise<Buffer>;
 
 export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 256;
 
 /** `<salt>:<hash>` (hex) 形式で返す */
 export async function hashPassword(password: string): Promise<string> {

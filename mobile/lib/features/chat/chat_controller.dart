@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../auth/auth_controller.dart';
 import 'chat_socket_connector.dart';
 
 enum ChatRole { user, assistant }
@@ -76,7 +77,7 @@ final chatControllerProvider = NotifierProvider.autoDispose
 class ChatController extends Notifier<ChatState> {
   ChatController(this.args);
 
-  static const _connectionError = '接続できませんでした (セッション UID を確認してください)';
+  static const _connectionError = '接続できませんでした';
 
   final ChatArgs args;
 
@@ -119,6 +120,15 @@ class ChatController extends Notifier<ChatState> {
     );
     _currentIndex = null;
     _done = false;
+    _connectAndSend(value);
+  }
+
+  void _connectAndSend(String text) {
+    final token = ref.read(authControllerProvider).value?.token;
+    if (token == null) {
+      _finish(error: 'ログインの有効期限が切れました');
+      return;
+    }
 
     final WebSocketChannel channel;
     try {
@@ -133,10 +143,14 @@ class ChatController extends Notifier<ChatState> {
       onError: (Object _) => _handleError(channel, _connectionError),
       onDone: () => _handleClosed(channel),
     );
-    unawaited(_sendWhenReady(channel, value));
+    unawaited(_sendWhenReady(channel, text, token));
   }
 
-  Future<void> _sendWhenReady(WebSocketChannel channel, String text) async {
+  Future<void> _sendWhenReady(
+    WebSocketChannel channel,
+    String text,
+    String token,
+  ) async {
     try {
       await channel.ready;
     } catch (_) {
@@ -145,7 +159,7 @@ class ChatController extends Notifier<ChatState> {
       return;
     }
     if (!identical(_channel, channel) || _done) return;
-    channel.sink.add(text);
+    channel.sink.add(jsonEncode({'token': token, 'message': text}));
   }
 
   void _onMessage(dynamic event) {
@@ -218,6 +232,15 @@ class ChatController extends Notifier<ChatState> {
     _subscription = null;
     if (_done) {
       _finish();
+      return;
+    }
+    if (channel.closeReason == 'unauthorized') {
+      unawaited(
+        ref
+            .read(authControllerProvider.notifier)
+            .logout(error: 'ログインの有効期限が切れました。もう一度ログインしてください'),
+      );
+      _finish(error: 'ログインの有効期限が切れました');
       return;
     }
     final message = channel.closeReason == 'timeout'

@@ -25,3 +25,4 @@
 ## ルール
 
 - コミットメッセージは `changelog.config.js` (git-cz) の形式 `{emoji}{type}: {subject}` に従う。
+- Riverpod では、変更されない値や依存は関数型 Provider (`Provider` など)、変更される状態はクラス型 Notifier (`NotifierProvider` / `AsyncNotifierProvider`) で管理する。

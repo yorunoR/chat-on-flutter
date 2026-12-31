@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../../core/network/http_client.dart';
@@ -25,46 +25,39 @@ class ChatSessionException implements Exception {
 }
 
 class ChatSessionClient {
-  ChatSessionClient({
-    required this.httpClient,
-    required this.apiBaseUrl,
-    String Function()? generateUid,
-  }) : _generateUid = generateUid ?? (() => const Uuid().v4());
+  ChatSessionClient({required this.dio, String Function()? generateUid})
+    : _generateUid = generateUid ?? (() => const Uuid().v4());
 
   static const label = 'mobile';
 
-  final http.Client httpClient;
-  final Uri apiBaseUrl;
+  final Dio dio;
   final String Function() _generateUid;
 
-  Future<String> createSession({
-    required String userUid,
-    String? initialMessage,
-  }) async {
+  Future<String> createSession({String? initialMessage}) async {
     final uid = _generateUid();
-    final response = await httpClient.post(
-      apiBaseUrl.resolve('/api/chat_session'),
-      headers: {
-        'Authorization': 'Bearer $userUid',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'uid': uid,
-        'label': label,
-        'initialMessage': initialMessage,
-      }),
-    );
-    if (response.statusCode == 204) return uid;
-    if (response.statusCode == 401) {
-      throw const UnauthorizedException('ユーザー UID が正しくありません');
+    try {
+      final response = await dio.post<dynamic>(
+        '/api/chat_session',
+        options: Options(validateStatus: (_) => true),
+        data: jsonEncode({
+          'uid': uid,
+          'label': label,
+          'initialMessage': initialMessage,
+        }),
+      );
+      if (response.statusCode == 204) return uid;
+      if (response.statusCode == 401) {
+        throw const UnauthorizedException('ログインの有効期限が切れました');
+      }
+      throw ChatSessionException('セッションを作成できませんでした (${response.statusCode})');
+    } on DioException catch (e) {
+      throw ChatSessionException(
+        describeDioException(e, fallback: 'セッションを作成できませんでした'),
+      );
     }
-    throw ChatSessionException('セッションを作成できませんでした (${response.statusCode})');
   }
 }
 
 final chatSessionClientProvider = Provider<ChatSessionClient>((ref) {
-  return ChatSessionClient(
-    httpClient: ref.watch(httpClientProvider),
-    apiBaseUrl: ref.watch(appConfigProvider).apiBaseUrl,
-  );
+  return ChatSessionClient(dio: ref.watch(dioProvider));
 });

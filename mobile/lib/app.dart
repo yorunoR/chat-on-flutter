@@ -28,8 +28,8 @@ class AppHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(authControllerProvider, (previous, next) {
-      final wasLoggedIn = previous?.value?.userUid != null;
-      final isLoggedIn = next.value?.userUid != null;
+      final wasLoggedIn = previous?.value?.isLoggedIn ?? false;
+      final isLoggedIn = next.value?.isLoggedIn ?? false;
       if (wasLoggedIn && !isLoggedIn) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
@@ -42,9 +42,12 @@ class AppHome extends ConsumerWidget {
       error: (error, stackTrace) =>
           Scaffold(body: Center(child: Text('起動に失敗しました: $error'))),
       data: (state) {
-        final userUid = state.userUid;
-        if (userUid == null) return const LoginScreen();
-        return SessionScreen(key: ValueKey(userUid), userUid: userUid);
+        final token = state.token;
+        if (token == null) return const LoginScreen();
+        return SessionScreen(
+          key: ValueKey(token),
+          userEmail: state.email ?? '',
+        );
       },
     );
   }

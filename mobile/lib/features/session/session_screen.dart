@@ -9,9 +9,9 @@ import 'chat_session_client.dart';
 import 'chat_session_info.dart';
 
 class SessionScreen extends ConsumerStatefulWidget {
-  const SessionScreen({super.key, required this.userUid});
+  const SessionScreen({super.key, required this.userEmail});
 
-  final String userUid;
+  final String userEmail;
 
   @override
   ConsumerState<SessionScreen> createState() => _SessionScreenState();
@@ -39,10 +39,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     try {
       final uid = await ref
           .read(chatSessionClientProvider)
-          .createSession(
-            userUid: widget.userUid,
-            initialMessage: initialMessage,
-          );
+          .createSession(initialMessage: initialMessage);
       if (!mounted) return;
       setState(() => _creating = false);
       await Navigator.of(context).push(
@@ -102,7 +99,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                                 ),
                               ),
                               Text(
-                                widget.userUid,
+                                widget.userEmail,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,

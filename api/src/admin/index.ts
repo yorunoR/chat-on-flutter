@@ -7,7 +7,7 @@ import {
   hashPassword,
   PASSWORD_MIN_LENGTH,
   verifyPassword,
-} from "./password.js";
+} from "#libs/auth/password.js";
 
 export const admin = createAdmin({
   db,

@@ -31,9 +31,24 @@ curl http://localhost:3000/health     # {"status":"ok"}
 curl http://localhost:3000/health/db  # {"status":"ok"}
 ```
 
+### 認証
+
+ユーザーはメールアドレスとパスワードで登録・ログインします。返ってきたトークンを `Authorization: Bearer <token>` に付けます。
+
+```sh
+curl -s -X POST http://localhost:3000/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","password":"password123"}'
+# {"token":"...","user":{"email":"user@example.com"}}
+
+curl -s -X POST http://localhost:3000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","password":"password123"}'
+```
+
 ### チャット
 
-チャットセッションを作成し、表示された `uid` を指定してメッセージを送ります (`OPENAI_API_KEY` が必要)。ユーザーがいなければ同時に作成されます。
+チャットセッションを作成し、表示された `uid` を指定してメッセージを送ります (`OPENAI_API_KEY` が必要)。`session:create` はユーザーがいなければパスワードなしで作成するため、アプリからログインする場合は上の認証 API で登録したユーザーを使ってください。
 
 ```sh
 docker compose exec api pnpm session:create user@example.com テスト
