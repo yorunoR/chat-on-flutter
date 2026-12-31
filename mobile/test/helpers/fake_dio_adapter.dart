@@ -51,7 +51,9 @@ ResponseBody fakeResponse(int statusCode, [String body = '']) {
     body,
     statusCode,
     headers: {
-      Headers.contentTypeHeader: ['text/plain'],
+      Headers.contentTypeHeader: [
+        body.isEmpty ? 'text/plain' : 'application/json',
+      ],
     },
   );
 }

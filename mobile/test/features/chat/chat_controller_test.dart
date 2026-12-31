@@ -1,24 +1,44 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/core/network/http_client.dart';
+import 'package:mobile/features/auth/auth_controller.dart';
 import 'package:mobile/features/chat/chat_controller.dart';
 import 'package:mobile/features/chat/chat_socket_connector.dart';
 
+import '../../helpers/fake_auth_storage.dart';
+import '../../helpers/fake_dio_adapter.dart';
 import '../../helpers/fake_web_socket_channel.dart';
 
 void main() {
-  ({
-    ProviderContainer container,
-    List<String> uids,
-    List<FakeWebSocketChannel> channels,
-  })
+  Future<
+    ({
+      ProviderContainer container,
+      List<String> uids,
+      List<FakeWebSocketChannel> channels,
+      FakeDioAdapter adapter,
+      FakeAuthStorage storage,
+    })
+  >
   createEnv({
     String? initialMessage,
     FakeWebSocketChannel Function()? createChannel,
-  }) {
+    String? token = 'token-1',
+  }) async {
     final uids = <String>[];
     final channels = <FakeWebSocketChannel>[];
+    final storage = FakeAuthStorage(token: token, email: 'user@example.com');
+    final adapter = FakeDioAdapter((request) async {
+      if (request.url.path == '/api/auth/logout') return fakeResponse(204);
+      return fakeResponse(404);
+    });
+    final dio = createFakeDio(adapter)
+      ..interceptors.add(AuthInterceptor(() => storage.token));
     final container = ProviderContainer.test(
       overrides: [
+        authStorageProvider.overrideWithValue(storage),
+        dioProvider.overrideWithValue(dio),
         chatSocketConnectorProvider.overrideWithValue((sessionUid) {
           uids.add(sessionUid);
           final channel = createChannel?.call() ?? FakeWebSocketChannel();
@@ -27,16 +47,27 @@ void main() {
         }),
       ],
     );
+    await container.read(authControllerProvider.future);
     final provider = chatControllerProvider(
       ChatArgs(sessionUid: 'session-1', initialMessage: initialMessage),
     );
     final subscription = container.listen(provider, (_, _) {});
     addTearDown(subscription.close);
-    return (container: container, uids: uids, channels: channels);
+    return (
+      container: container,
+      uids: uids,
+      channels: channels,
+      adapter: adapter,
+      storage: storage,
+    );
   }
 
-  test('初期メッセージは最初の回答として表示する', () {
-    final env = createEnv(initialMessage: '最初のメッセージ');
+  Map<String, dynamic> sentPayload(FakeWebSocketChannel channel) {
+    return jsonDecode(channel.sent.single as String) as Map<String, dynamic>;
+  }
+
+  test('初期メッセージは最初の回答として表示する', () async {
+    final env = await createEnv(initialMessage: '最初のメッセージ');
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1', initialMessage: '最初のメッセージ'),
     );
@@ -49,8 +80,8 @@ void main() {
     expect(state.entries.single.streaming, false);
   });
 
-  test('送信すると接続してテキストを送り、ストリーミングを蓄積する', () async {
-    final env = createEnv(initialMessage: '最初');
+  test('送信するとトークンと質問を送り、ストリーミングを蓄積する', () async {
+    final env = await createEnv(initialMessage: '最初');
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1', initialMessage: '最初'),
     );
@@ -60,7 +91,11 @@ void main() {
     await pumpEventQueue();
 
     expect(env.uids, ['session-1']);
-    expect(env.channels.single.sent, ['質問']);
+    expect(sentPayload(env.channels.single), {
+      'token': 'token-1',
+      'message': '質問',
+    });
+    expect(env.adapter.requests, isEmpty);
     var state = env.container.read(provider);
     expect(state.sending, true);
     expect(state.entries.map((e) => e.content).toList(), ['最初', '質問']);
@@ -109,7 +144,7 @@ void main() {
   });
 
   test('stop で回答を区切り、次の回答は新しい吹き出しにする', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -145,7 +180,7 @@ void main() {
   });
 
   test('done で接続を閉じて次の質問を送れる', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -169,13 +204,16 @@ void main() {
     notifier.send('2つ目');
     await pumpEventQueue();
     expect(env.channels, hasLength(2));
-    expect(env.channels.last.sent, ['2つ目']);
+    expect(sentPayload(env.channels.last), {
+      'token': 'token-1',
+      'message': '2つ目',
+    });
     state = env.container.read(provider);
     expect(state.sending, true);
   });
 
   test('送信中は次の質問を送らない', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -192,7 +230,7 @@ void main() {
   });
 
   test('タイムアウトで閉じられたらエラーを表示する', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -216,7 +254,7 @@ void main() {
   });
 
   test('想定外の切断は close code 付きのエラーを表示する', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -233,7 +271,7 @@ void main() {
   });
 
   test('接続できない場合はエラーを表示する', () async {
-    final env = createEnv(
+    final env = await createEnv(
       createChannel: () =>
           FakeWebSocketChannel(readyError: Exception('connection failed')),
     );
@@ -247,12 +285,12 @@ void main() {
 
     final state = env.container.read(provider);
     expect(state.sending, false);
-    expect(state.error, '接続できませんでした (セッション UID を確認してください)');
+    expect(state.error, '接続できませんでした');
     expect(env.channels.single.isClosed, true);
   });
 
   test('ストリームのエラーでもエラーを表示する', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );
@@ -265,11 +303,49 @@ void main() {
 
     final state = env.container.read(provider);
     expect(state.sending, false);
-    expect(state.error, '接続できませんでした (セッション UID を確認してください)');
+    expect(state.error, '接続できませんでした');
+  });
+
+  test('トークンがなければ接続せずエラーを表示する', () async {
+    final env = await createEnv(token: null);
+    final provider = chatControllerProvider(
+      const ChatArgs(sessionUid: 'session-1'),
+    );
+    final notifier = env.container.read(provider.notifier);
+
+    notifier.send('質問');
+    await pumpEventQueue();
+
+    final state = env.container.read(provider);
+    expect(state.sending, false);
+    expect(state.error, 'ログインの有効期限が切れました');
+    expect(env.channels, isEmpty);
+  });
+
+  test('unauthorized で閉じられたらログアウトしてエラーを表示する', () async {
+    final env = await createEnv();
+    final provider = chatControllerProvider(
+      const ChatArgs(sessionUid: 'session-1'),
+    );
+    final notifier = env.container.read(provider.notifier);
+
+    notifier.send('質問');
+    await pumpEventQueue();
+    await env.channels.single.closeFromServer(
+      code: 4401,
+      reason: 'unauthorized',
+    );
+    await pumpEventQueue();
+
+    final state = env.container.read(provider);
+    expect(state.sending, false);
+    expect(state.error, 'ログインの有効期限が切れました');
+    expect(env.storage.token, isNull);
+    expect(env.adapter.requests.single.url.path, '/api/auth/logout');
   });
 
   test('破棄すると接続を閉じる', () async {
-    final env = createEnv();
+    final env = await createEnv();
     final provider = chatControllerProvider(
       const ChatArgs(sessionUid: 'session-1'),
     );

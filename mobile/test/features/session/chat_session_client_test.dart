@@ -12,11 +12,11 @@ void main() {
 
   ChatSessionClient createClient(
     FakeDioAdapter adapter, {
-    String? userUid = 'user-uid',
+    String? token = 'token-1',
     String Function()? generateUid,
   }) {
     final dio = createFakeDio(adapter, baseUrl: baseUrl.toString());
-    dio.interceptors.add(AuthInterceptor(() => userUid));
+    dio.interceptors.add(AuthInterceptor(() => token));
     return ChatSessionClient(dio: dio, generateUid: generateUid);
   }
 
@@ -30,7 +30,7 @@ void main() {
     final request = adapter.requests.single;
     expect(request.method, 'POST');
     expect(request.url, Uri.parse('http://localhost:3000/api/chat_session'));
-    expect(request.headers['Authorization'], 'Bearer user-uid');
+    expect(request.headers['Authorization'], 'Bearer token-1');
     expect(request.headers['Content-Type'], 'application/json');
     expect(jsonDecode(request.body), {
       'uid': 'session-uid',
@@ -45,15 +45,12 @@ void main() {
 
     await client.createSession();
 
-    expect(
-      jsonDecode(adapter.requests.single.body)['initialMessage'],
-      isNull,
-    );
+    expect(jsonDecode(adapter.requests.single.body)['initialMessage'], isNull);
   });
 
   test('401 は UnauthorizedException を投げる', () async {
     final adapter = FakeDioAdapter((req) async => fakeResponse(401));
-    final client = createClient(adapter, userUid: 'bad-uid');
+    final client = createClient(adapter, token: 'bad-token');
 
     await expectLater(
       client.createSession(),
@@ -77,9 +74,9 @@ void main() {
     );
   });
 
-  test('userUid が null なら Authorization ヘッダーを付けない', () async {
+  test('token が null なら Authorization ヘッダーを付けない', () async {
     final adapter = FakeDioAdapter((req) async => fakeResponse(204));
-    final client = createClient(adapter, userUid: null);
+    final client = createClient(adapter, token: null);
 
     await client.createSession();
 
